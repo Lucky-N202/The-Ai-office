@@ -130,8 +130,18 @@ model Tool {
   // was set from.
   alternatives  Tool[]       @relation("ToolAlternatives")
   alternativeTo Tool[]       @relation("ToolAlternatives")
+  // `rating` is the DISPLAYED score: a Bayesian blend of the external starting
+  // score below and real user reviews (see src/lib/rating.ts). `reviewCount`
+  // counts real user reviews only.
   rating        Float        @default(0)
   reviewCount   Int          @default(0)
+  // Public rating from a third-party review site, used as the starting score
+  // until real reviews accumulate. Always shown with its source.
+  externalRating       Float?
+  externalRatingCount  Int?
+  externalRatingSource String?
+  externalRatingUrl    String?
+  externalRatingAt     DateTime?
   featured      Boolean      @default(false)
   verified      Boolean      @default(true)
   categoryId    String
@@ -264,6 +274,17 @@ model ToolSubmission {
   categoryId     String?
   category       Category?        @relation(fields: [categoryId], references: [id])
   submitterEmail String
+  // Full listing details collected at submit time so approving creates a
+  // complete Tool instead of a bare one. All optional/defaulted so rows from
+  // before these fields existed stay valid under `prisma db push`.
+  docsUrl        String?
+  pricingModel   PricingModel     @default(FREEMIUM)
+  startingPrice  Float?
+  features       String[]         @default([])
+  useCases       String[]         @default([])
+  pros           String[]         @default([])
+  cons           String[]         @default([])
+  tags           String[]         @default([])
   status         SubmissionStatus @default(PENDING)
   // Set by an admin after confirming a paid "Verified" plan submission (see
   // /advertise) — moves it to the top of the review queue. Not

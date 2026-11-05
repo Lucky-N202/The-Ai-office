@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { auth, requireAdmin } from "@/lib/auth";
+import { displayRating } from "@/lib/rating";
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,9 +24,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   // here, which left stale aggregate numbers on the tool after any
   // deletion (admin-initiated or otherwise).
   const agg = await prisma.review.aggregate({ where: { toolId: review.toolId }, _avg: { rating: true }, _count: true });
+  const base = await prisma.tool.findUnique({ where: { id: review.toolId }, select: { externalRating: true } });
   const tool = await prisma.tool.update({
     where: { id: review.toolId },
-    data: { rating: agg._avg.rating ?? 0, reviewCount: agg._count },
+    data: {
+      rating: displayRating({ userAverage: agg._avg.rating ?? 0, userCount: agg._count, externalRating: base?.externalRating }),
+      reviewCount: agg._count,
+    },
   });
 
   revalidatePath(`/browse/tools/${tool.slug}`);

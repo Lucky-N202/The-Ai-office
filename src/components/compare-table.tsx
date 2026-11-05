@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import { ToolLogo } from "@/components/tool-logo";
 import { Check, X } from "lucide-react";
-import { StarRating } from "@/components/ui/star-rating";
+import { RatingSummary } from "@/components/ui/star-rating";
 import { formatPrice, pricingLabel } from "@/lib/utils";
 import type { ToolSummary } from "@/types";
 
@@ -30,7 +30,7 @@ export function CompareTable({ tools }: { tools: ToolSummary[] }) {
               <th key={tool.id} className="p-4 text-left">
                 <div className="flex items-center gap-2">
                   <div className="relative h-8 w-8 overflow-hidden rounded-lg border border-[var(--color-border)] bg-white/5">
-                    <Image src={tool.logoUrl} alt={tool.name} fill sizes="32px" className="object-cover" />
+                    <ToolLogo src={tool.logoUrl} name={tool.name} sizes="32px" />
                   </div>
                   <span className="font-semibold">{tool.name}</span>
                 </div>
@@ -44,7 +44,7 @@ export function CompareTable({ tools }: { tools: ToolSummary[] }) {
             {tools.map((tool) => (
               <td key={tool.id} className="p-4">
                 <div className="flex items-center gap-2">
-                  <StarRating rating={tool.rating} /> <span className="text-xs text-[var(--color-muted-2)]">{tool.rating.toFixed(1)}</span>
+                  <RatingSummary rating={tool.rating} reviewCount={tool.reviewCount} variant="detailed" externalSource={tool.externalRatingSource} />
                 </div>
               </td>
             ))}

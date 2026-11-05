@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { ToolLogo } from "@/components/tool-logo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, ArrowLeft, Check, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSiteUrl } from "@/lib/site";
-import { StarRating } from "@/components/ui/star-rating";
+import { StarRating, RatingSummary } from "@/components/ui/star-rating";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BookmarkButton } from "@/components/bookmark-button";
@@ -100,6 +100,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
     select: { id: true, summary: true, changeType: true, createdAt: true },
   });
 
+  const userAgg =
+    tool.reviewCount > 0 ? await prisma.review.aggregate({ where: { toolId: tool.id }, _avg: { rating: true } }) : null;
+  const userAverage = userAgg?._avg.rating ?? null;
+
   const siteUrl = getSiteUrl();
 
   return (
@@ -124,9 +128,11 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
             tool.startingPrice != null || tool.pricingModel === "FREE" || tool.pricingModel === "OPEN_SOURCE"
               ? { "@type": "Offer", price: tool.startingPrice ?? 0, priceCurrency: "USD" }
               : undefined,
-          aggregateRating: tool.reviewCount > 0 ? {
+          // Structured data must reflect reviews ON this site only — never the
+          // blended score or a third party's ratings.
+          aggregateRating: userAverage != null ? {
             "@type": "AggregateRating",
-            ratingValue: tool.rating,
+            ratingValue: Math.round(userAverage * 100) / 100,
             reviewCount: tool.reviewCount,
           } : undefined,
           breadcrumb: {
@@ -147,7 +153,7 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
       <div className="card-surface flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-start md:justify-between">
         <div className="flex gap-4">
           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-white/5">
-            <Image src={tool.logoUrl} alt={`${tool.name} logo`} fill sizes="64px" className="object-cover" />
+            <ToolLogo src={tool.logoUrl} name={tool.name} sizes="64px" />
           </div>
           <div>
             <div className="mb-1 flex items-center gap-2">
@@ -155,9 +161,24 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
               {tool.verified && <Badge className="border-[var(--color-primary)] text-[var(--color-primary)]">Verified</Badge>}
             </div>
             <p className="text-[var(--color-muted)]">{tool.tagline}</p>
-            <div className="mt-3 flex items-center gap-3">
-              <StarRating rating={tool.rating} />
-              <span className="text-sm text-[var(--color-muted-2)]">{tool.rating.toFixed(1)} ({formatNumber(tool.reviewCount)} reviews)</span>
+            <div className="mt-3">
+              <RatingSummary rating={tool.rating} reviewCount={tool.reviewCount} size={16} variant="detailed" externalSource={tool.externalRatingSource} />
+              {tool.externalRating != null && tool.externalRatingSource && (
+                <p className="mt-1.5 text-xs text-[var(--color-muted-2)]">
+                  Starting score from{" "}
+                  {tool.externalRatingUrl ? (
+                    <a href={tool.externalRatingUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline hover:text-[var(--color-foreground)]">
+                      {tool.externalRatingSource}
+                    </a>
+                  ) : (
+                    tool.externalRatingSource
+                  )}{" "}
+                  ({tool.externalRating.toFixed(1)}
+                  {tool.externalRatingCount ? ` from ${formatNumber(tool.externalRatingCount)} reviews` : ""}
+                  {tool.externalRatingAt ? `, checked ${tool.externalRatingAt.toLocaleDateString("en-US", { month: "short", year: "numeric" })}` : ""}).
+                  {tool.reviewCount > 0 ? " Blended with our community's reviews." : " Becomes our community rating as visitors review."}
+                </p>
+              )}
             </div>
           </div>
         </div>

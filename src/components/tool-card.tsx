@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
+import { ToolLogo } from "@/components/tool-logo";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { StarRating } from "@/components/ui/star-rating";
+import { RatingSummary } from "@/components/ui/star-rating";
 import { Badge } from "@/components/ui/badge";
 import { BookmarkButton } from "@/components/bookmark-button";
-import { formatPrice, pricingLabel, formatNumber } from "@/lib/utils";
+import { formatPrice, pricingLabel } from "@/lib/utils";
 import type { ToolSummary } from "@/types";
 
 export function ToolCard({ tool, index = 0 }: { tool: ToolSummary; index?: number }) {
@@ -23,7 +23,7 @@ export function ToolCard({ tool, index = 0 }: { tool: ToolSummary; index?: numbe
         <div className="mb-4 flex items-start justify-between">
           <div className="flex items-center gap-3">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-white/5">
-              <Image src={tool.logoUrl} alt={`${tool.name} logo`} fill sizes="44px" className="object-cover" />
+              <ToolLogo src={tool.logoUrl} name={tool.name} sizes="44px" />
             </div>
             <div>
               <h3 className="font-semibold leading-tight">{tool.name}</h3>
@@ -42,10 +42,7 @@ export function ToolCard({ tool, index = 0 }: { tool: ToolSummary; index?: numbe
         </div>
 
         <div className="mt-auto flex items-center justify-between pt-2">
-          <div className="flex items-center gap-2">
-            <StarRating rating={tool.rating} />
-            <span className="text-xs text-[var(--color-muted-2)]">({formatNumber(tool.reviewCount)})</span>
-          </div>
+          <RatingSummary rating={tool.rating} reviewCount={tool.reviewCount} externalSource={tool.externalRatingSource} />
           <span className="text-xs font-medium text-[var(--color-primary)]">
             {tool.startingPrice != null ? formatPrice(tool.startingPrice) : pricingLabel(tool.pricingModel)}
           </span>

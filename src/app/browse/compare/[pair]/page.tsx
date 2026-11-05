@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { ToolLogo } from "@/components/tool-logo";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Check, X, ExternalLink, ArrowLeft } from "lucide-react";
 import { getSiteUrl } from "@/lib/site";
 import { getComparePair, getComparePairs } from "@/lib/compare";
 import { JsonLd } from "@/components/json-ld";
-import { StarRating } from "@/components/ui/star-rating";
+import { RatingSummary } from "@/components/ui/star-rating";
 import { Button } from "@/components/ui/button";
-import { formatNumber, formatPrice, pricingLabel } from "@/lib/utils";
+import { formatPrice, pricingLabel } from "@/lib/utils";
 
 export const revalidate = 3600;
 
@@ -53,18 +53,13 @@ function ToolColumnHeader({ tool }: { tool: Tool }) {
   return (
     <div className="card-surface flex flex-col items-center gap-3 p-6 text-center">
       <div className="relative h-16 w-16 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-white/5">
-        <Image src={tool.logoUrl} alt={`${tool.name} logo`} fill sizes="64px" className="object-cover" />
+        <ToolLogo src={tool.logoUrl} name={tool.name} sizes="64px" />
       </div>
       <Link href={`/browse/tools/${tool.slug}`} className="text-xl font-semibold hover:text-[var(--color-primary)]">
         {tool.name}
       </Link>
       <p className="text-sm text-[var(--color-muted)]">{tool.tagline}</p>
-      <div className="flex items-center gap-2">
-        <StarRating rating={tool.rating} />
-        <span className="text-xs text-[var(--color-muted-2)]">
-          {tool.rating.toFixed(1)} ({formatNumber(tool.reviewCount)})
-        </span>
-      </div>
+      <RatingSummary rating={tool.rating} reviewCount={tool.reviewCount} variant="detailed" externalSource={tool.externalRatingSource} />
       <a href={`/out/${tool.id}`} target="_blank" rel="noopener noreferrer nofollow sponsored">
         <Button>
           Visit {tool.name} <ExternalLink size={14} />

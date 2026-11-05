@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkReviewRateLimit } from "@/lib/rate-limit";
+import { displayRating } from "@/lib/rating";
 
 const reviewSchema = z.object({
   toolId: z.string().min(1),
@@ -45,9 +46,13 @@ export async function POST(req: NextRequest) {
   });
 
   const agg = await prisma.review.aggregate({ where: { toolId: parsed.data.toolId }, _avg: { rating: true }, _count: true });
+  const base = await prisma.tool.findUnique({ where: { id: parsed.data.toolId }, select: { externalRating: true } });
   const tool = await prisma.tool.update({
     where: { id: parsed.data.toolId },
-    data: { rating: agg._avg.rating ?? 0, reviewCount: agg._count },
+    data: {
+      rating: displayRating({ userAverage: agg._avg.rating ?? 0, userCount: agg._count, externalRating: base?.externalRating }),
+      reviewCount: agg._count,
+    },
   });
 
   // Without this, the tool page's 1-hour ISR cache would keep showing the

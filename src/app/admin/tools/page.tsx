@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { ToolLogo } from "@/components/tool-logo";
 import { Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ export default async function AdminToolsPage() {
               <tr key={tool.id} className="border-b border-[var(--color-border)] last:border-0">
                 <td className="flex items-center gap-3 p-4">
                   <div className="relative h-8 w-8 overflow-hidden rounded-lg border border-[var(--color-border)] bg-white/5">
-                    <Image src={tool.logoUrl} alt={tool.name} fill sizes="32px" className="object-cover" />
+                    <ToolLogo src={tool.logoUrl} name={tool.name} sizes="32px" />
                   </div>
                   {tool.name}
                 </td>

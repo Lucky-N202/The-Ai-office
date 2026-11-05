@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { ToolLogo } from "@/components/tool-logo";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSiteUrl } from "@/lib/site";
@@ -99,7 +99,7 @@ export default async function PricingChangesPage() {
                 return (
                   <li key={c.id} className="card-surface flex gap-4 p-4">
                     <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-white/5">
-                      <Image src={c.tool.logoUrl} alt={`${c.tool.name} logo`} fill sizes="40px" className="object-cover" />
+                      <ToolLogo src={c.tool.logoUrl} name={c.tool.name} sizes="40px" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">

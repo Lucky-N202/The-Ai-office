@@ -6,7 +6,7 @@ import { SubmissionActions } from "@/components/admin/submission-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, pricingLabel, formatPrice } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
 
@@ -251,6 +251,38 @@ export default async function AdminSubmissionsPage({
                       {s.reviewedBy && <dd className="break-all text-[var(--color-muted-2)]">by {s.reviewedBy}</dd>}
                     </div>
                   </dl>
+
+                  <div className="mb-4 space-y-2 text-xs">
+                    <p>
+                      <span className="text-[var(--color-muted-2)]">Pricing: </span>
+                      {pricingLabel(s.pricingModel)}
+                      {s.startingPrice != null && ` · from ${formatPrice(s.startingPrice)}`}
+                      {s.docsUrl && (
+                        <>
+                          {" · "}
+                          <a href={s.docsUrl} target="_blank" rel="noopener noreferrer" className="text-[var(--color-primary)] hover:underline">
+                            pricing/docs page
+                          </a>
+                        </>
+                      )}
+                    </p>
+                    {(
+                      [
+                        ["Features", s.features],
+                        ["Best for", s.useCases],
+                        ["Pros", s.pros],
+                        ["Cons", s.cons],
+                        ["Tags", s.tags],
+                      ] as const
+                    ).map(([label, items]) =>
+                      items.length > 0 ? (
+                        <p key={label}>
+                          <span className="text-[var(--color-muted-2)]">{label}: </span>
+                          {items.join(" · ")}
+                        </p>
+                      ) : null
+                    )}
+                  </div>
 
                   {isPending && (
                     <SubmissionActions
