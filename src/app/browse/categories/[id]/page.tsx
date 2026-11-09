@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSiteUrl } from "@/lib/site";
 import { ToolCard } from "@/components/tool-card";
-import { StarRating } from "@/components/ui/star-rating";
+import { RatingSummary } from "@/components/ui/star-rating";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice, pricingLabel } from "@/lib/utils";
 import { JsonLd } from "@/components/json-ld";
@@ -141,9 +141,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
                   </div>
                   <p className="mt-1 text-sm text-[var(--color-muted)]">{tool.tagline}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-muted-2)]">
-                    <span className="flex items-center gap-1.5">
-                      <StarRating rating={tool.rating} size={12} /> {tool.rating.toFixed(1)}
-                    </span>
+                    <RatingSummary rating={tool.rating} reviewCount={tool.reviewCount} size={12} externalSource={tool.externalRatingSource} />
                     <span>{tool.startingPrice != null ? formatPrice(tool.startingPrice) : pricingLabel(tool.pricingModel)}</span>
                   </div>
                   {tool.useCases.length > 0 && (

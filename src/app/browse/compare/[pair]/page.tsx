@@ -88,12 +88,20 @@ function List({ items, kind }: { items: string[]; kind: "pro" | "con" | "plain" 
   );
 }
 
+/** "4.6 / 5" from our reviews, "4.5 / 5 on G2" for a starting score, or "No reviews yet". */
+function ratingCell(t: Tool): string {
+  if (t.reviewCount > 0) return `${t.rating.toFixed(1)} / 5 (${t.reviewCount} ${t.reviewCount === 1 ? "review" : "reviews"})`;
+  if (t.rating > 0 && t.externalRatingSource) return `${t.rating.toFixed(1)} / 5 on ${t.externalRatingSource}`;
+  return "No reviews yet";
+}
+
 /** Plain-language summary derived only from stored data — no invented claims. */
 function quickTake(a: Tool, b: Tool): string[] {
   const lines: string[] = [];
-  if (a.reviewCount > 0 && b.reviewCount > 0 && a.rating !== b.rating) {
+  // Displayed ratings = outside starting score blended with our reviews, so any rated pair can be compared.
+  if (a.rating > 0 && b.rating > 0 && a.rating !== b.rating) {
     const [hi, lo] = a.rating > b.rating ? [a, b] : [b, a];
-    lines.push(`${hi.name} is rated higher by our users (${hi.rating.toFixed(1)} vs ${lo.rating.toFixed(1)}).`);
+    lines.push(`${hi.name} is rated higher (${hi.rating.toFixed(1)} vs ${lo.rating.toFixed(1)}).`);
   }
   if (a.startingPrice != null && b.startingPrice != null && a.startingPrice !== b.startingPrice) {
     const [lo, hi] = a.startingPrice < b.startingPrice ? [a, b] : [b, a];
@@ -120,7 +128,7 @@ export default async function ComparePairPage({ params }: { params: Promise<{ pa
   const rows: { label: string; a: string; b: string }[] = [
     { label: "Starting price", a: a.startingPrice != null ? formatPrice(a.startingPrice) : pricingLabel(a.pricingModel), b: b.startingPrice != null ? formatPrice(b.startingPrice) : pricingLabel(b.pricingModel) },
     { label: "Pricing model", a: pricingLabel(a.pricingModel), b: pricingLabel(b.pricingModel) },
-    { label: "Rating", a: a.reviewCount > 0 ? `${a.rating.toFixed(1)} / 5` : "No reviews yet", b: b.reviewCount > 0 ? `${b.rating.toFixed(1)} / 5` : "No reviews yet" },
+    { label: "Rating", a: ratingCell(a), b: ratingCell(b) },
     { label: "Category", a: a.category.name, b: b.category.name },
   ];
 

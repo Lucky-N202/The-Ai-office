@@ -8,6 +8,7 @@ import { sendArticleToSubscribers } from "@/lib/newsletter/send";
 import { pingIndexNow } from "@/lib/indexnow";
 import { notifyAdminOfPendingChange } from "@/lib/intelligence/notify";
 import { getSiteUrl } from "@/lib/site";
+import { ensureUniqueSlug } from "@/lib/articles";
 
 export const maxDuration = 60;
 
@@ -46,10 +47,12 @@ export async function GET(req: NextRequest) {
   const autoPublish =
     process.env.AUTO_PUBLISH_DIGEST === "true" && passesPublishChecks(post.content, post.toolNames);
 
-  const article = await prisma.article.create({
+  let article;
+  try {
+    article = await prisma.article.create({
     data: {
       title: post.title,
-      slug: post.slug,
+      slug: await ensureUniqueSlug(post.slug),
       excerpt: post.excerpt,
       content: post.content,
       status: autoPublish ? "PUBLISHED" : "DRAFT",
@@ -57,7 +60,15 @@ export async function GET(req: NextRequest) {
       aiGenerated: true,
       coverImage: "/blog-covers/weekly-roundup-default.png",
     },
-  });
+    });
+  } catch (err) {
+    // Report the real reason in the cron log instead of an opaque 500.
+    console.error("weekly-digest: failed to save article", err);
+    return NextResponse.json(
+      { created: false, error: err instanceof Error ? err.message : "Failed to save article" },
+      { status: 500 }
+    );
+  }
 
   let newsletter: unknown = null;
   if (autoPublish) {

@@ -42,7 +42,12 @@ export default async function AdminToolsPage() {
                   {tool.name}
                 </td>
                 <td className="p-4 text-[var(--color-muted)]">{tool.category.name}</td>
-                <td className="p-4">{tool.rating.toFixed(1)}</td>
+                <td className="p-4">
+                  {tool.rating > 0 ? tool.rating.toFixed(1) : "—"}
+                  {tool.reviewCount === 0 && tool.externalRatingSource && tool.rating > 0 && (
+                    <span className="ml-1.5 text-xs text-[var(--color-muted-2)]">via {tool.externalRatingSource}</span>
+                  )}
+                </td>
                 <td className="p-4 text-[var(--color-muted)]">{tool.clickCount.toLocaleString("en-US")}</td>
                 <td className="p-4">{tool.featured ? "Yes" : "—"}</td>
                 <td className="p-4"><AdminToolActions toolId={tool.id} /></td>

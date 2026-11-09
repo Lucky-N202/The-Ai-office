@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/utils";
+import { pingIndexNow } from "@/lib/indexnow";
+import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
@@ -44,6 +46,16 @@ const createToolSchema = z.object({
   // — not a column on Tool itself.
   alternativeSlugs: z.array(z.string()).default([]),
   featured: z.boolean().default(false),
+  verified: z.boolean().default(true),
+  externalRating: z.number().min(0).max(5).nullable().optional(),
+  externalRatingCount: z.number().int().min(0).nullable().optional(),
+  externalRatingSource: z.string().trim().max(60).nullable().optional(),
+  externalRatingUrl: z.string().url().nullable().optional(),
+  externalRatingAt: z
+    .string()
+    .nullable()
+    .optional()
+    .refine((v) => v == null || v === "" || !Number.isNaN(Date.parse(v)), "Invalid date"),
 });
 
 export async function POST(req: NextRequest) {
@@ -56,15 +68,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { alternativeSlugs, ...data } = parsed.data;
+  const { alternativeSlugs, externalRatingAt, ...data } = parsed.data;
+  if (data.externalRating != null && !data.externalRatingSource?.trim()) {
+    return NextResponse.json({ error: "A starting rating needs a source (e.g. G2)." }, { status: 400 });
+  }
   const slug = slugify(data.name);
   const tool = await prisma.tool.create({
     data: {
       ...data,
+      externalRatingAt: externalRatingAt ? new Date(externalRatingAt) : null,
+      // No reviews yet, so the displayed rating is just the starting score (or 0 → shown as "New").
+      rating: data.externalRating ?? 0,
       slug,
       ...(alternativeSlugs.length > 0 ? { alternatives: { connect: alternativeSlugs.map((s) => ({ slug: s })) } } : {}),
     },
   });
+
+  revalidatePath("/browse/tools/all");
+  revalidatePath("/");
+  void pingIndexNow([`/browse/tools/${tool.slug}`]);
 
   return NextResponse.json(tool, { status: 201 });
 }

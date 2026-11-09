@@ -49,6 +49,13 @@ export function ToolForm({
       useCases: textToList(form.get("useCases") as string),
       alternativeSlugs: textToList(form.get("alternativeSlugs") as string),
       featured: form.get("featured") === "on",
+      verified: form.get("verified") === "on",
+      // Starting score from a review site — blank clears it. Shown with its source on the site.
+      externalRating: form.get("externalRating") ? Number(form.get("externalRating")) : null,
+      externalRatingCount: form.get("externalRatingCount") ? Number(form.get("externalRatingCount")) : null,
+      externalRatingSource: ((form.get("externalRatingSource") as string) || "").trim() || null,
+      externalRatingUrl: ((form.get("externalRatingUrl") as string) || "").trim() || null,
+      externalRatingAt: ((form.get("externalRatingAt") as string) || "") || null,
     };
 
     const res = await fetch(isEdit ? `/api/tools/${tool!.id}` : "/api/tools", {
@@ -63,7 +70,8 @@ export function ToolForm({
       router.push("/admin/tools");
       router.refresh();
     } else {
-      toast.error("Something went wrong. Check required fields.");
+      const data = await res.json().catch(() => null);
+      toast.error(typeof data?.error === "string" ? data.error : "Something went wrong. Check required fields.");
     }
   }
 
@@ -102,7 +110,41 @@ export function ToolForm({
         <Field label="Featured">
           <input type="checkbox" name="featured" defaultChecked={tool?.featured} className="h-5 w-5 accent-[var(--color-primary)]" />
         </Field>
+        <Field label="Verified">
+          <input type="checkbox" name="verified" defaultChecked={tool?.verified ?? true} className="h-5 w-5 accent-[var(--color-primary)]" />
+        </Field>
       </div>
+
+      <fieldset className="space-y-4 rounded-[14px] border border-[var(--color-border)] p-4">
+        <legend className="px-1 text-sm font-semibold">Starting rating (from a review site)</legend>
+        <p className="text-xs text-[var(--color-muted-2)]">
+          Shown as the tool&rsquo;s rating until visitors review it, then blended with their reviews. It&rsquo;s always labeled
+          with the source below. Only enter a number you&rsquo;ve seen yourself; leave blank for &ldquo;New&rdquo;.
+          {tool && (
+            <>
+              {" "}Currently displayed: <strong>{tool.rating > 0 ? tool.rating.toFixed(2) : "—"}</strong> · {tool.reviewCount} real review
+              {tool.reviewCount === 1 ? "" : "s"}.
+            </>
+          )}
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Rating (0–5)">
+            <Input name="externalRating" type="number" step="0.1" min={0} max={5} defaultValue={tool?.externalRating ?? undefined} placeholder="e.g. 4.6" />
+          </Field>
+          <Field label="Number of reviews on that site">
+            <Input name="externalRatingCount" type="number" min={0} defaultValue={tool?.externalRatingCount ?? undefined} placeholder="e.g. 2729" />
+          </Field>
+          <Field label="Source (required if a rating is set)">
+            <Input name="externalRatingSource" defaultValue={tool?.externalRatingSource ?? ""} placeholder="e.g. G2" />
+          </Field>
+          <Field label="Date checked">
+            <Input name="externalRatingAt" type="date" defaultValue={tool?.externalRatingAt ? new Date(tool.externalRatingAt).toISOString().slice(0, 10) : ""} />
+          </Field>
+        </div>
+        <Field label="Link to the rating page (optional)">
+          <Input name="externalRatingUrl" type="url" defaultValue={tool?.externalRatingUrl ?? ""} placeholder="https://www.g2.com/products/…/reviews" />
+        </Field>
+      </fieldset>
 
       <Field label="Description">
         <textarea name="description" defaultValue={tool?.description} required rows={4} className="focus-ring w-full rounded-[14px] border border-[var(--color-border)] bg-white/[0.02] p-3.5 text-sm" />

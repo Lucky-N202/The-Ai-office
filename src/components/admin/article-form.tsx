@@ -36,12 +36,44 @@ export function ArticleForm({ article }: { article?: Article }) {
 
     setSaving(false);
     if (res.ok) {
-      toast.success(isEdit ? "Draft saved" : "Draft created");
+      toast.success(!isEdit ? "Draft created" : article!.status === "PUBLISHED" ? "Changes saved" : "Draft saved");
       const data = await res.json();
       router.push(`/admin/articles/${data.id ?? article!.id}`);
       router.refresh();
     } else {
-      toast.error("Something went wrong. Check required fields.");
+      const data = await res.json().catch(() => null);
+      toast.error(typeof data?.error === "string" ? data.error : "Couldn't save. Check the required fields.");
+    }
+  }
+
+  async function handleUnpublish() {
+    if (!article) return;
+    if (!confirm("Unpublish this article? It will be removed from the blog, sitemap and RSS feed and return to Draft. Emails already sent can't be recalled.")) return;
+    setPublishing(true);
+    const res = await fetch(`/api/articles/${article.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "unpublish" }),
+    });
+    setPublishing(false);
+    if (res.ok) {
+      toast.success("Unpublished — back to Draft");
+      router.refresh();
+    } else {
+      toast.error("Failed to unpublish");
+    }
+  }
+
+  async function handleDelete() {
+    if (!article) return;
+    if (!confirm("Delete this article permanently? This cannot be undone.")) return;
+    const res = await fetch(`/api/articles/${article.id}`, { method: "DELETE" });
+    if (res.ok) {
+      toast.success("Article deleted");
+      router.push("/admin/articles");
+      router.refresh();
+    } else {
+      toast.error("Failed to delete");
     }
   }
 
@@ -111,7 +143,7 @@ export function ArticleForm({ article }: { article?: Article }) {
               }}
             />
           ) : (
-            <p className="mt-2 text-xs text-[var(--color-muted-2)]">No cover image set — this article will use the blog's default look with no thumbnail.</p>
+            <p className="mt-2 text-xs text-[var(--color-muted-2)]">No cover image set — this article will use the blog&apos;s default look with no thumbnail.</p>
           )}
         </label>
         <div>
@@ -138,11 +170,21 @@ export function ArticleForm({ article }: { article?: Article }) {
 
         <div className="flex gap-2">
           <Button type="submit" disabled={saving} variant="outline">
-            {saving ? "Saving…" : "Save Draft"}
+            {saving ? "Saving…" : isEdit && article!.status === "PUBLISHED" ? "Save Changes" : "Save Draft"}
           </Button>
           {isEdit && article!.status === "DRAFT" && (
             <Button type="button" onClick={handlePublish} disabled={publishing}>
               {publishing ? "Publishing…" : "Publish & Send to Subscribers"}
+            </Button>
+          )}
+          {isEdit && article!.status === "PUBLISHED" && (
+            <Button type="button" variant="outline" onClick={handleUnpublish} disabled={publishing}>
+              {publishing ? "Working…" : "Unpublish"}
+            </Button>
+          )}
+          {isEdit && (
+            <Button type="button" variant="outline" onClick={handleDelete} className="ml-auto text-red-400">
+              Delete
             </Button>
           )}
         </div>
