@@ -23,7 +23,7 @@ export async function GET() {
     prisma.bookmark.findMany({
       where: { userId: session.user.id },
       select: { createdAt: true, tool: { select: { name: true, slug: true } } },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: "desc" }, 
     }),
     prisma.account.findMany({ where: { userId: session.user.id }, select: { provider: true } }),
   ]);
